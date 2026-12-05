@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#172554">
+<title>نبرد اعداد مثبت و منفی</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial,sans-serif}
+header{background:#172554;color:white;text-align:center;padding:16px 10px}h1{font-size:21px;margin:0 0 5px}header small{opacity:.85}
+main{max-width:760px;margin:auto;padding:12px}.panel{background:white;border-radius:15px;padding:12px;margin:10px 0;box-shadow:0 2px 9px #0f172a12}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px}.player{border-radius:12px;padding:10px;text-align:center;font-weight:bold}
+.red{background:#fee2e2;color:#b91c1c}.blue{background:#dbeafe;color:#1d4ed8}.score{font-size:25px;display:block}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+button,select{border:0;border-radius:10px;padding:12px 15px;font-size:15px;font-weight:bold}
+button{background:#1d4ed8;color:white;min-height:44px}button:disabled{opacity:.45}
+select{background:#e2e8f0;color:#172033}
+#board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;position:relative;direction:ltr}
+.cell{min-height:46px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-size:11px;background:#e8f5ed;border:1px solid #d5e6da}
+.cell.neg{background:#e9eefb;border-color:#d6def3}.cell.zero{background:#fef3c7;border:2px solid #d97706}
+.cell .n{font-weight:bold;font-size:12px}.tokens{font-size:11px;min-height:13px}
+.cell .mark{font-size:10px;line-height:12px;color:#475569}
+.cell.snakeHead{outline:2px solid #dc2626}.cell.ladderStart{outline:2px solid #15803d}
+.legend{font-size:12px;color:#475569;display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+#question{font-size:25px;font-weight:bold;display:flex;direction:ltr;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;margin:12px 0}
+#answer{width:90px;min-width:70px;font-size:23px;text-align:center;padding:10px;border:2px solid #94a3b8;border-radius:10px;direction:ltr}
+#answer:focus{outline:2px solid #2563eb;border-color:#2563eb}
+#feedback{line-height:1.9;font-size:14px}.good{color:#15803d}.bad{color:#b91c1c}
+.small{font-size:12px;color:#64748b;line-height:1.8}.history{font-size:12px;line-height:1.9}
+@media(max-width:390px){.cell{min-height:39px}.cell .n{font-size:10px}#question{font-size:20px;gap:5px}#answer{width:75px}}
+</style></head>
+<body>
+<header><h1>⚔️ نبرد اعداد مثبت و منفی</h1><small>بازی آموزشی ریاضی پایه هفتم • دو نفره</small></header>
+<main>
+<section class="panel">
+ <div class="controls"><b>سطح دشواری</b><select id="level"><option value="easy">آسان</option><option value="medium">متوسط</option></select><span id="turnLabel">نوبت: قرمز 🔴</span></div>
+ <div class="players" style="margin-top:10px">
+  <div class="player red">بازیکن قرمز <span class="score" id="redPos">۰</span><small id="redShield">بدون سپر</small></div>
+  <div class="player blue">بازیکن آبی <span class="score" id="bluePos">۰</span><small id="blueShield">بدون سپر</small></div>
+ </div>
+ <p class="small" id="status">هر دو بازیکن از صفر شروع می‌کنند. تاس‌ها را بیندازید.</p>
+</section>
+<section class="panel">
+ <div class="controls"><b>صفحه بازی • ۶۱ خانه</b><span class="small">+۴۰ تا −۲۰</span></div>
+ <div id="board" style="margin-top:10px"></div>
+ <div class="legend"><span>🐍 مار: سقوط به عدد پایین‌تر</span><span>🪜 نردبان: صعود به عدد بالاتر</span><span>🎁 کارت ویژه</span></div>
+ <p class="small">مارها: +۳۵→+۲۴، +۲۸→+۱۱، +۲۰→+۶، +۱۳→−۲، +۳→−۹، −۶→−۱۷<br>نردبان‌ها: −۱۸→−۸، −۱۴→−۳، −۱۰→+۲، −۴→+۹، +۵→+۱۷، +۲۲→+۳۳</p>
+</section>
+<section class="panel">
+ <div class="controls"><b>مرحله سؤال ریاضی</b><button id="roll">🎲 پرتاب تاس‌ها</button></div>
+ <div id="question" hidden><input id="answer" type="text" inputmode="text" autocomplete="off" placeholder="؟"><span>=</span><span id="second"></span><span id="operator"></span><span id="first"></span></div>
+ <button id="submit" style="width:100%;display:none">ثبت پاسخ و حرکت مهره</button>
+ <p id="feedback" aria-live="polite"></p>
+ <div class="small">پاسخ درست: حرکت به سمت مثبت به اندازه قدر مطلق جواب. پاسخ غلط: حرکت به سمت منفی به همان اندازه. علامت منفی را با صفحه‌کلید وارد کنید.</div>
+</section>
+<section class="panel"><b>آخرین حرکت‌ها</b><div class="history" id="history">هنوز حرکتی ثبت نشده است.</div><button id="restart" style="width:100%;margin-top:10px;background:#475569">شروع مجدد بازی</button></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const snakes=[[35,24],[28,11],[20,6],[13,-2],[3,-9],[-6,-17]];
+const ladders=[[-18,-8],[-14,-3],[-10,2],[-4,9],[5,17],[22,33]];
+const cardSquares=[-15,15,38,0]; // 0 is not a special card; unused placeholder avoided below
+const cards=[-15,15,38,30];
+let pos=[0,0],turn=0,shield=[false,false],extra=false,winner=-1,q=null,opCycle=0,history=[];
+const operations=['+','−','×','÷'];
+const fmt=n=>n>0?'+'+n:String(n);
+function renderBoard(){
+ const board=$('board');board.innerHTML='';
+ for(let n=40;n>=-20;n--){
+  const c=document.createElement('div');c.className='cell '+(n<0?'neg':'')+(n===0?' zero':'');
+  if(snakes.some(x=>x[0]===n))c.classList.add('snakeHead');
+  if(ladders.some(x=>x[0]===n))c.classList.add('ladderStart');
+  let mark='';
+  if(snakes.some(x=>x[0]===n))mark='🐍 سر';
+  else if(snakes.some(x=>x[1]===n))mark='🐍 دم';
+  else if(ladders.some(x=>x[0]===n))mark='🪜 شروع';
+  else if(ladders.some(x=>x[1]===n))mark='🪜 پایان';
+  else if(cards.includes(n))mark='🎁';
+  c.innerHTML=`<span class="n">${fmt(n)}</span><span class="tokens">${pos[0]===n?'🔴':''}${pos[1]===n?'🔵':''}</span><span class="mark">${mark}</span>`;
+  board.appendChild(c);
+ }
+ $('redPos').textContent=fmt(pos[0]);$('bluePos').textContent=fmt(pos[1]);
+ $('redShield').textContent=shield[0]?'🛡️ سپر فعال':'بدون سپر';
+ $('blueShield').textContent=shield[1]?'🛡️ سپر فعال':'بدون سپر';
+ $('turnLabel').textContent=winner<0?'نوبت: '+(turn===0?'قرمز 🔴':'آبی 🔵'):'بازی تمام شد';
+}
+function makeQuestion(){
+ if(winner>=0||q)return;
+ const easy=$('level').value==='easy',lo=1,hi=easy?6:12;
+ let a=lo+Math.floor(Math.random()*hi),b=lo+Math.floor(Math.random()*hi);
+ let op=operations[opCycle%4];opCycle++;
+ if(op==='÷'){const divisor=1+Math.floor(Math.random()*(easy?6:12));const quotient=1+Math.floor(Math.random()*(easy?6:12));a=divisor*quotient;b=divisor;}
+ // دو عدد علامت‌دار؛ عدد اول مثبت و عدد دوم منفی
+ const result=op==='+'?a-b:op==='−'?a+b:op==='×'?-a*b:-(a/b);
+ q={a,b,op,result};
+ $('first').textContent='('+fmt(a)+')';$('second').textContent='('+fmt(-b)+')';$('operator').textContent=op;
+ $('question').hidden=false;$('submit').style.display='block';$('answer').value='';$('answer').focus();
+ $('roll').disabled=true;$('feedback').textContent='پاسخ را وارد کنید.';
+}
+function endTurn(){if(extra){extra=false;$('status').textContent='نوبت اضافه! دوباره تاس بینداز.';}else{turn=1-turn;$('status').textContent='اکنون نوبت بازیکن '+(turn===0?'قرمز':'آبی')+' است.';}}
+function answerQuestion(){
+ if(!q||$('answer').value.trim()==='')return;
+ const entered=Number($('answer').value.trim());if(!Number.isFinite(entered))return;
+ const correct=entered===q.result,from=pos[turn],distance=Math.abs(q.result);
+ let to=Math.max(-20,Math.min(40,from+(correct?distance:-distance)));
+ let msg=correct?'پاسخ درست! به سمت مثبت حرکت کردی.':'پاسخ نادرست؛ به سمت منفی حرکت کردی.';
+ const snake=snakes.find(s=>s[0]===to);
+ if(snake){if(shield[turn]){shield[turn]=false;msg+=' سپر اثر مار را خنثی کرد.';}else{to=snake[1];msg+=' مار تو را به انتهای دم منتقل کرد.';}}
+ const ladder=ladders.find(l=>l[0]===to);if(ladder){to=ladder[1];msg+=' از نردبان بالا رفتی.';}
+ let extraCard=false;
+ if(cards.includes(to)){
+  const e=Math.floor(Math.random()*4);
+  if(e===0){to=Math.min(40,to+3);msg+=' کارت شانس: سه خانه جلو.';}
+  if(e===1){to=Math.max(-20,to-2);msg+=' کارت جریمه: دو خانه عقب.';}
+  if(e===2){extraCard=true;msg+=' کارت نوبت اضافه.';}
+  if(e===3){shield[turn]=true;msg+=' کارت سپر دریافت کردی.';}
+ }
+ pos[turn]=to;history.unshift((turn===0?'قرمز':'آبی')+' | '+(correct?'درست':'غلط')+' | '+fmt(from)+' ← '+fmt(to));history=history.slice(0,7);
+ if(correct&&to===40){winner=turn;msg+=' 🎉 برنده شدی!';}
+ q=null;$('question').hidden=true;$('submit').style.display='none';$('roll').disabled=winner>=0;
+ $('feedback').textContent=msg;$('feedback').className=correct?'good':'bad';
+ $('history').innerHTML=history.length?history.map(x=>'• '+x).join('<br>'):'هنوز حرکتی ثبت نشده است.';
+ if(winner<0){if(extraCard){extra=true;$('status').textContent='نوبت اضافه به دست آوردی.';}else endTurn();}
+ renderBoard();
+}
+$('roll').addEventListener('click',makeQuestion);$('submit').addEventListener('click',answerQuestion);
+$('answer').addEventListener('keydown',e=>{if(e.key==='Enter')answerQuestion();});
+$('restart').addEventListener('click',()=>{pos=[0,0];turn=0;shield=[false,false];extra=false;winner=-1;q=null;opCycle=0;history=[];$('roll').disabled=false;$('feedback').textContent='';$('feedback').className='';$('status').textContent='بازی جدید شروع شد. بازیکن قرمز آغاز می‌کند.';$('question').hidden=true;$('submit').style.display='none';$('history').textContent='هنوز حرکتی ثبت نشده است.';renderBoard();});
+$('level').addEventListener('change',()=>{if(q){q=null;$('question').hidden=true;$('submit').style.display='none';$('roll').disabled=false;}});
+renderBoard();
+</script></body></html>
